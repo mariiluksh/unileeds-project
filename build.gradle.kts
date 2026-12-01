@@ -1,8 +1,11 @@
-
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(ktorLibs.plugins.ktor)
     alias(libs.plugins.kotlin.serialization)
+    //alias(libs.plugins.kotlin.datetime)
+    //kotlin("jvm") version "2.5.0"
+    //kotlin("plugin.serialization") version "1.13.0"
+    //id("io.ktor.plugin") version "3.6.2"
 }
 
 group = "com.example"
@@ -23,6 +26,8 @@ dependencies {
     implementation(ktorLibs.server.netty)
     implementation(ktorLibs.server.pebble)
     implementation(libs.logback.classic)
+
+    implementation(libs.kotlinx.datetime)
 
     testImplementation(kotlin("test"))
     testImplementation(ktorLibs.server.testHost)
