@@ -2,7 +2,8 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(ktorLibs.plugins.ktor)
     alias(libs.plugins.kotlin.serialization)
-    //alias(libs.plugins.kotlin.datetime)
+
+    //these three are more verbose duplicates of the former three
     //kotlin("jvm") version "2.5.0"
     //kotlin("plugin.serialization") version "1.13.0"
     //id("io.ktor.plugin") version "3.6.2"
@@ -31,4 +32,12 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(ktorLibs.server.testHost)
+}
+
+//needed to add this in in order to make tests run
+tasks.test {
+    useJUnitPlatform()
+    testLogging {
+        events("passed", "failed", "skipped")
+    }
 }
