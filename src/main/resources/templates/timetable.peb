@@ -1,0 +1,20 @@
+{% extends "base.peb" %}
+{% block main %}
+<h1>Timetable</h1>
+{% if lectures.size > 0 %}
+{% for item in lectures %}
+    <ul>
+        <li>
+            name: {{ item.title }}
+            <ul>
+                <li>{{ item.moduleCode }}</li>
+                <li>{{ item.day }} {{ item.start }}</li>
+                <li>{{ item.room }}</li>
+            </ul>
+        </li>
+    </ul>
+{% endfor %}
+{% else %}
+<p>No data available!</p>
+{% endif %}
+{% endblock %}

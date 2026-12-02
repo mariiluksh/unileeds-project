@@ -5,6 +5,9 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.pebble.*
 import io.pebbletemplates.pebble.loader.ClasspathLoader
+import timetable.Lecture
+import timetable.Student
+import timetable.sampleStudent
 
 fun Application.configureRouting() {
     routing {
@@ -17,6 +20,10 @@ fun Application.configureRouting() {
         }
         get("/json/kotlinx-serialization") {
             call.respond(mapOf("hello" to "world"))
+        }
+        get("/timetable") {
+            val student:Student = sampleStudent()
+            call.respondTemplate("timetable.peb", mapOf("lectures" to student.timetable.getLectures()))
         }
     }
 }
