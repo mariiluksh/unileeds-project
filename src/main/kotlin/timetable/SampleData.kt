@@ -22,7 +22,7 @@ fun sampleStudent(): Student {
             "Roger Stevens LT 20 (10.20)"
         ),
         Lecture(
-            "COMP28670",
+            "COMP2870",
             "Theoretical Foundations",
             DayOfWeek.TUESDAY,
             LocalTime(12, 0),
@@ -46,7 +46,7 @@ fun sampleStudent(): Student {
             "Mechanical Engineering LT A (1.33)"
         ),
         Lecture(
-            "COMP28670",
+            "COMP2870",
             "Theoretical Foundations",
             DayOfWeek.WEDNESDAY,
             LocalTime(14, 0),
