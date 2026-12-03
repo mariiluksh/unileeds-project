@@ -72,27 +72,26 @@
   .tt-menu-btn:hover, .tt-menu-btn:focus { background: #fff; color: #2b2622; border-color: #d9d3cc; }
   .tt-menu-btn svg { width: 1.3rem; height: 1.3rem; }
 
-  /* Left menu. Only fade-outs: on open the page fades out behind it, on close the menu fades out. */
-  .tt-page { opacity: 1; }
-  body.menu-open .tt-page { opacity: .3; transition: opacity .3s ease; }
+  /* Left menu: flies out from the left edge on open and flies back out on close. */
+  .tt-page { opacity: 1; transition: opacity .28s ease; }
+  body.menu-open .tt-page { opacity: .3; }
   .tt-scrim { position: fixed; inset: 0; z-index: 20; display: none; }
   body.menu-open .tt-scrim { display: block; }
   .tt-menu {
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; width: min(82vw, 300px);
     background: #fff; box-shadow: 4px 0 24px rgba(30, 25, 20, .12);
     padding: max(1.25rem, env(safe-area-inset-top)) 1rem 1.25rem; overflow-y: auto;
+    transform: translateX(-105%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
   }
+  .tt-menu.open { transform: translateX(0); }
   .tt-menu[hidden] { display: none; }
   /* Pico lays every <nav> out as a horizontal bar; the menu is a vertical list. */
   .tt-menu:not([hidden]) { display: block; }
   .tt-menu ul { display: block; margin: 0 !important; }
   .tt-menu li { display: block; padding: 0 !important; margin: 0 0 .15rem !important; }
   .tt-menu a { margin: 0 !important; width: 100%; }
-  .tt-menu.closing { animation: tt-fade-out .3s ease forwards; }
-  @keyframes tt-fade-out { from { opacity: 1; } to { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    body.menu-open .tt-page { transition: none; }
-    .tt-menu.closing { animation-duration: 1ms; }
+    .tt-page, .tt-menu { transition: none; }
   }
   .tt-menu-head { padding-bottom: 1rem; margin-bottom: .75rem; border-bottom: 1px solid var(--pico-muted-border-color); }
   .tt-menu-head strong { display: block; font-size: 1.05rem; }
@@ -253,25 +252,24 @@
   };
   setInterval(tick, 30000);
 
-  // Left menu: opens instantly while the page fades out; closes by fading the menu out.
+  // Left menu: flies in from the left on open, flies back out on close.
   const menu = document.getElementById("tt-menu");
   const openBtn = document.getElementById("tt-menu-open");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const openMenu = () => {
-    menu.classList.remove("closing");
     menu.hidden = false;
+    menu.getBoundingClientRect(); // start from the off-screen position so the slide plays
+    menu.classList.add("open");
     document.body.classList.add("menu-open");
     openBtn.setAttribute("aria-expanded", "true");
   };
   const closeMenu = () => {
-    if (menu.hidden || menu.classList.contains("closing")) return;
+    if (menu.hidden || !menu.classList.contains("open")) return;
+    menu.classList.remove("open");
     document.body.classList.remove("menu-open");
     openBtn.setAttribute("aria-expanded", "false");
-    menu.classList.add("closing");
-    menu.addEventListener("animationend", () => {
-      menu.hidden = true;
-      menu.classList.remove("closing");
-      openBtn.focus();
-    }, { once: true });
+    const done = () => { if (!menu.classList.contains("open")) menu.hidden = true; openBtn.focus(); };
+    if (reduceMotion) done(); else menu.addEventListener("transitionend", done, { once: true });
   };
   openBtn.addEventListener("click", openMenu);
   document.getElementById("tt-scrim").addEventListener("click", closeMenu);
