@@ -1,2 +1,0 @@
-alias sav="bash \"/uolstore/home/users/nwdq0199/Kotlin Work/sav\""
-#this allows you to just run sav anywhere without copying it into the current dir and you don't need to type bash either, just run 'source savsetup' (pretend those are backticks) in the directory this is in and for the remainder of the session just doing 'sav this is my commit message' will work in subdirectories
