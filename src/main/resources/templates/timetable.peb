@@ -20,9 +20,18 @@
     background-size: 300% 300%;
     animation: tt-fade 2.5s ease 5s forwards, tt-drift 18s ease-in-out 5s infinite;
   }
+  /* Next up card and the lecture on right now: the original fuchsia → indigo → cyan gradient. */
+  .tt-card.tt-next::before, .tt-card.current::before {
+    background: linear-gradient(120deg, #c026d3, #4f46e5, #0891b2, #c026d3);
+    background-size: 300% 300%;
+    animation: tt-fade-brand 2.5s ease 5s forwards, tt-drift 24s ease-in-out 5s infinite;
+  }
+  @keyframes tt-fade-brand { to { opacity: .22; } }
   @keyframes tt-fade { to { opacity: 1; } }
   @keyframes tt-drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-  @media (prefers-reduced-motion: reduce) { .tt-card::before { animation: none; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .tt-card::before, .tt-card.tt-next::before, .tt-card.current::before { animation: none; opacity: 0; }
+  }
 
   .tt-days { display: flex; gap: .4rem; margin-bottom: 1.25rem; overflow-x: auto; }
   .tt-days a {
