@@ -128,6 +128,16 @@
   .tt-tbd.wide { grid-column: 1 / -1; min-height: 5rem; }
   .tt-tbd strong { display: block; font-size: .95rem; margin-bottom: .2rem; }
   .tt-tbd p { font-size: .82rem; color: var(--pico-muted-color); margin: 0 0 .45rem; line-height: 1.35; }
+
+  /* G2 (curvature-continuous, squircle) corners where supported; plain rounded corners elsewhere.
+     Squircles read tighter than circular corners at the same radius, so the radii go up a bit. */
+  @supports (corner-shape: squircle) {
+    .tt-card, .tt-tbd, .tt-days a, .tt-menu-btn, .tt-menu a, .tt-soon, .tt-badge { corner-shape: squircle; }
+    .tt-card, .tt-tbd { border-radius: 1.35rem; }
+    .tt-days a, .tt-menu a { border-radius: 1rem; }
+    .tt-menu-btn { border-radius: 1.05rem; }
+    .tt-soon, .tt-badge { border-radius: .6rem; }
+  }
 </style>
 {% endblock %}
 
