@@ -41,7 +41,7 @@ fun Application.configureRouting() {
                 ?.let { day -> DayOfWeek.entries.firstOrNull { it.name.equals(day, ignoreCase = true) } }
             val now = Clock.System.now().toLocalDateTime(TimeZone.of("Europe/London"))
             val view = buildTimetableView(student.timetable.getLectures(), now, requestedDay)
-            call.respondTemplate("timetable.peb", mapOf("view" to view))
+            call.respondTemplate("timetable.peb", mapOf("view" to view, "student" to student))
         }
     }
 }

@@ -61,10 +61,77 @@
   .tt-next .tt-label { text-transform: uppercase; font-size: .75rem; font-weight: 800; letter-spacing: .08em; color: var(--pico-muted-color); }
   .tt-next .tt-when { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
   .tt-empty { color: var(--pico-muted-color); text-align: center; padding: 1.5rem 0; }
+
+  /* Top bar */
+  .tt-bar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+  .tt-bar h2 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: .01em; }
+  .tt-menu-btn {
+    width: 2.6rem; height: 2.6rem; margin: 0; padding: 0; display: grid; place-items: center; flex: none;
+    border-radius: .7rem; border: 1px solid #e6e1db; background: #fff; color: #2b2622;
+  }
+  .tt-menu-btn:hover, .tt-menu-btn:focus { background: #fff; color: #2b2622; border-color: #d9d3cc; }
+  .tt-menu-btn svg { width: 1.3rem; height: 1.3rem; }
+
+  /* Left menu. Only fade-outs: on open the page fades out behind it, on close the menu fades out. */
+  .tt-page { opacity: 1; }
+  body.menu-open .tt-page { opacity: .3; transition: opacity .3s ease; }
+  .tt-scrim { position: fixed; inset: 0; z-index: 20; display: none; }
+  body.menu-open .tt-scrim { display: block; }
+  .tt-menu {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; width: min(82vw, 300px);
+    background: #fff; box-shadow: 4px 0 24px rgba(30, 25, 20, .12);
+    padding: max(1.25rem, env(safe-area-inset-top)) 1rem 1.25rem; overflow-y: auto;
+  }
+  .tt-menu[hidden] { display: none; }
+  /* Pico lays every <nav> out as a horizontal bar; the menu is a vertical list. */
+  .tt-menu:not([hidden]) { display: block; }
+  .tt-menu ul { display: block; margin: 0 !important; }
+  .tt-menu li { display: block; padding: 0 !important; margin: 0 0 .15rem !important; }
+  .tt-menu a { margin: 0 !important; width: 100%; }
+  .tt-menu.closing { animation: tt-fade-out .3s ease forwards; }
+  @keyframes tt-fade-out { from { opacity: 1; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    body.menu-open .tt-page { transition: none; }
+    .tt-menu.closing { animation-duration: 1ms; }
+  }
+  .tt-menu-head { padding-bottom: 1rem; margin-bottom: .75rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+  .tt-menu-head strong { display: block; font-size: 1.05rem; }
+  .tt-menu-head small { color: var(--pico-muted-color); }
+  .tt-menu ul { list-style: none; padding: 0; margin: 0; }
+  .tt-menu li { list-style: none; padding: 0; margin: 0; }
+  .tt-menu a {
+    display: flex; align-items: center; justify-content: space-between; padding: .7rem .75rem; border-radius: .6rem;
+    text-decoration: none; color: var(--pico-color); font-weight: 600;
+  }
+  .tt-menu a[aria-current="page"] { background: #f3eef0; color: var(--pico-primary); }
+  .tt-menu a.soon { color: var(--pico-muted-color); }
+  .tt-soon {
+    font-size: .65rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    padding: .15rem .4rem; border-radius: .35rem; background: #f1efec; color: var(--pico-muted-color);
+  }
+
+  /* "To be added" info boxes */
+  .tt-more { margin-top: 2rem; }
+  .tt-more h3 { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--pico-muted-color); margin-bottom: .75rem; }
+  .tt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .tt-tbd {
+    border: 1.5px dashed #d9d3cc; border-radius: .75rem; padding: .85rem; background: rgba(255, 255, 255, .6); min-height: 6.5rem;
+  }
+  .tt-tbd.wide { grid-column: 1 / -1; min-height: 5rem; }
+  .tt-tbd strong { display: block; font-size: .95rem; margin-bottom: .2rem; }
+  .tt-tbd p { font-size: .82rem; color: var(--pico-muted-color); margin: 0 0 .45rem; line-height: 1.35; }
 </style>
 {% endblock %}
 
 {% block main %}
+<div class="tt-page">
+<header class="tt-bar">
+  <button type="button" class="tt-menu-btn" id="tt-menu-open" aria-label="Open menu" aria-controls="tt-menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <h2>Unileeds</h2>
+</header>
+
 {% if view.nextUp is not null %}
 {% set n = view.nextUp %}
 <section class="tt-card tt-next" id="tt-next" data-module="{{ n.lecture.moduleCode }}" style="--c: {{ n.lecture.colour }}"
@@ -99,6 +166,55 @@
   <p class="tt-empty">No lectures this day.</p>
 {% endfor %}
 </div>
+
+<section class="tt-more" aria-label="Coming soon">
+  <h3>More for you</h3>
+  <div class="tt-grid">
+    <div class="tt-tbd wide">
+      <strong>Announcements</strong>
+      <p>Room changes, cancellations and messages from your module leaders.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Deadlines</strong>
+      <p>Upcoming coursework and exams.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Attendance</strong>
+      <p>Check in to lectures and see your record.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Campus map</strong>
+      <p>Directions to your next room.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Study spaces</strong>
+      <p>Free library and study seats right now.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="tt-scrim" id="tt-scrim" aria-hidden="true"></div>
+<nav class="tt-menu" id="tt-menu" aria-label="Main menu" hidden>
+  <div class="tt-menu-head">
+    <strong>{{ student.name }}</strong>
+    <small>{{ student.course }}</small>
+  </div>
+  <ul>
+    <li><a href="/timetable" aria-current="page">Timetable</a></li>
+    <li><a class="soon" aria-disabled="true">Lecture details <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Modules <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Deadlines <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Campus map <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Announcements <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Settings <span class="tt-soon">Soon</span></a></li>
+  </ul>
+</nav>
 
 <script>
 (() => {
@@ -136,6 +252,30 @@
     }
   };
   setInterval(tick, 30000);
+
+  // Left menu: opens instantly while the page fades out; closes by fading the menu out.
+  const menu = document.getElementById("tt-menu");
+  const openBtn = document.getElementById("tt-menu-open");
+  const openMenu = () => {
+    menu.classList.remove("closing");
+    menu.hidden = false;
+    document.body.classList.add("menu-open");
+    openBtn.setAttribute("aria-expanded", "true");
+  };
+  const closeMenu = () => {
+    if (menu.hidden || menu.classList.contains("closing")) return;
+    document.body.classList.remove("menu-open");
+    openBtn.setAttribute("aria-expanded", "false");
+    menu.classList.add("closing");
+    menu.addEventListener("animationend", () => {
+      menu.hidden = true;
+      menu.classList.remove("closing");
+      openBtn.focus();
+    }, { once: true });
+  };
+  openBtn.addEventListener("click", openMenu);
+  document.getElementById("tt-scrim").addEventListener("click", closeMenu);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 })();
 </script>
 {% endblock %}
