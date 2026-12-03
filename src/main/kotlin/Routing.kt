@@ -1,5 +1,6 @@
 package com.example
 
+import io.ktor.http.ContentType
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -26,6 +27,13 @@ fun Application.configureRouting() {
         }
         get("/json/kotlinx-serialization") {
             call.respond(mapOf("hello" to "world"))
+        }
+        get("/manifest.webmanifest") {
+            call.respondText(
+                """{"name":"Unileeds","short_name":"Unileeds","start_url":"/timetable","display":"standalone",""" +
+                    """"background_color":"#faf8f5","theme_color":"#faf8f5"}""",
+                ContentType.parse("application/manifest+json")
+            )
         }
         get("/timetable") {
             val student: Student = sampleStudent()

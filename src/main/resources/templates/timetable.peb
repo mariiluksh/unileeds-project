@@ -2,16 +2,27 @@
 
 {% block head %}
 <style>
-  /* Loads as one flat colour; the gradient only fades in after 5s on the page. */
-  .tt-bg {
-    position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
-    background: linear-gradient(120deg, #c026d3, #4f46e5, #0891b2, #c026d3);
-    background-size: 300% 300%;
-    animation: tt-fade 2.5s ease 5s forwards, tt-drift 24s ease-in-out 5s infinite;
+  /* Mobile app shell: soft off-white, phone-width column even on a laptop. */
+  :root { --pico-background-color: #faf8f5; }
+  html, body { background: #faf8f5; }
+  main.container {
+    max-width: 480px;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
   }
-  @keyframes tt-fade { to { opacity: .18; } }
+
+  /* Lecture boxes load flat white; a slow gradient in the module's colour fades in after 5s. */
+  .tt-card { position: relative; isolation: isolate; overflow: hidden; }
+  .tt-card::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
+    background: linear-gradient(120deg,
+      color-mix(in srgb, var(--c) 22%, #fff), #fff 45%,
+      color-mix(in srgb, var(--c) 12%, #fff) 70%, color-mix(in srgb, var(--c) 22%, #fff));
+    background-size: 300% 300%;
+    animation: tt-fade 2.5s ease 5s forwards, tt-drift 18s ease-in-out 5s infinite;
+  }
+  @keyframes tt-fade { to { opacity: 1; } }
   @keyframes tt-drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-  @media (prefers-reduced-motion: reduce) { .tt-bg { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .tt-card::before { animation: none; opacity: 0; } }
 
   .tt-days { display: flex; gap: .4rem; margin-bottom: 1.25rem; overflow-x: auto; }
   .tt-days a {
@@ -24,7 +35,7 @@
   .tt-card {
     --c: #888;
     border-left: .45rem solid var(--c); border-radius: .75rem; padding: .9rem 1rem; margin-bottom: .75rem;
-    background: var(--pico-card-background-color); box-shadow: var(--pico-card-box-shadow);
+    background: #fff; box-shadow: 0 1px 2px rgba(30, 25, 20, .06), 0 4px 14px rgba(30, 25, 20, .06);
   }
   .tt-time { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
   .tt-time small { font-size: 1rem; font-weight: 500; color: var(--pico-muted-color); }
@@ -54,8 +65,6 @@
 {% endblock %}
 
 {% block main %}
-<div class="tt-bg" aria-hidden="true"></div>
-
 {% if view.nextUp is not null %}
 {% set n = view.nextUp %}
 <section class="tt-card tt-next" id="tt-next" data-module="{{ n.lecture.moduleCode }}" style="--c: {{ n.lecture.colour }}"
