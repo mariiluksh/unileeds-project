@@ -1,20 +1,132 @@
 {% extends "base.peb" %}
+
+{% block head %}
+<style>
+  /* Loads as one flat colour; the gradient only fades in after 5s on the page. */
+  .tt-bg {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+    background: linear-gradient(120deg, #c026d3, #4f46e5, #0891b2, #c026d3);
+    background-size: 300% 300%;
+    animation: tt-fade 2.5s ease 5s forwards, tt-drift 24s ease-in-out 5s infinite;
+  }
+  @keyframes tt-fade { to { opacity: .18; } }
+  @keyframes tt-drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  @media (prefers-reduced-motion: reduce) { .tt-bg { display: none; } }
+
+  .tt-days { display: flex; gap: .4rem; margin-bottom: 1.25rem; overflow-x: auto; }
+  .tt-days a {
+    flex: 1; text-align: center; padding: .45rem .6rem; border-radius: .6rem; text-decoration: none;
+    border: 1px solid var(--pico-muted-border-color); color: var(--pico-color); font-weight: 600;
+  }
+  .tt-days a[aria-current="page"] { background: var(--pico-primary-background); color: var(--pico-primary-inverse); border-color: transparent; }
+  .tt-days a.today::after { content: "•"; margin-left: .2rem; }
+
+  .tt-card {
+    --c: #888;
+    border-left: .45rem solid var(--c); border-radius: .75rem; padding: .9rem 1rem; margin-bottom: .75rem;
+    background: var(--pico-card-background-color); box-shadow: var(--pico-card-box-shadow);
+  }
+  .tt-time { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .tt-time small { font-size: 1rem; font-weight: 500; color: var(--pico-muted-color); }
+  .tt-room { font-size: 1.25rem; font-weight: 700; margin: .15rem 0 .35rem; }
+  .tt-meta { display: flex; align-items: center; gap: .5rem; color: var(--pico-muted-color); font-size: .95rem; }
+  .tt-code { font-weight: 700; color: var(--pico-color); white-space: nowrap; }
+  .tt-meta input[type="color"].tt-swatch {
+    margin: 0 0 0 auto !important; width: 1.6rem !important; height: 1.6rem !important; min-width: 0;
+    padding: 0 !important; border: 0 !important; border-radius: 50%; background: none; cursor: pointer; flex: none;
+  }
+  .tt-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+  .tt-swatch::-webkit-color-swatch { border: 2px solid var(--pico-muted-border-color); border-radius: 50%; }
+  .tt-swatch::-moz-color-swatch { border: 2px solid var(--pico-muted-border-color); border-radius: 50%; }
+
+  .tt-card.past { opacity: .45; }
+  .tt-card.current { outline: 2px solid var(--c); }
+  .tt-badge {
+    display: inline-block; font-size: .75rem; font-weight: 800; letter-spacing: .05em; margin-left: .4rem;
+    padding: .1rem .45rem; border-radius: .4rem; background: var(--c); color: #fff; vertical-align: middle;
+  }
+
+  .tt-next { border-left-width: .7rem; padding: 1.1rem 1.2rem; margin-bottom: 1.5rem; }
+  .tt-next .tt-label { text-transform: uppercase; font-size: .75rem; font-weight: 800; letter-spacing: .08em; color: var(--pico-muted-color); }
+  .tt-next .tt-when { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
+  .tt-empty { color: var(--pico-muted-color); text-align: center; padding: 1.5rem 0; }
+</style>
+{% endblock %}
+
 {% block main %}
-<h1>Timetable</h1>
-{% if lectures.size > 0 %}
-{% for item in lectures %}
-    <ul>
-        <li>
-            name: {{ item.title }}
-            <ul>
-                <li>{{ item.moduleCode }}</li>
-                <li>{{ item.day }} {{ item.start }}</li>
-                <li>{{ item.room }}</li>
-            </ul>
-        </li>
-    </ul>
-{% endfor %}
-{% else %}
-<p>No data available!</p>
+<div class="tt-bg" aria-hidden="true"></div>
+
+{% if view.nextUp is not null %}
+{% set n = view.nextUp %}
+<section class="tt-card tt-next" id="tt-next" data-module="{{ n.lecture.moduleCode }}" style="--c: {{ n.lecture.colour }}"
+         data-same-day="{{ n.sameDay }}" data-live="{{ n.live }}"
+         data-target="{% if n.live %}{{ n.lecture.endMinute }}{% else %}{{ n.lecture.startMinute }}{% endif %}">
+  <div class="tt-label">{% if n.live %}On now{% else %}Next up{% endif %}</div>
+  <div class="tt-when" id="tt-next-when">{{ n.whenText }}</div>
+  <div class="tt-room">{{ n.lecture.room }}</div>
+  <div class="tt-meta"><span class="tt-code">{{ n.lecture.moduleCode }}</span> {{ n.lecture.title }} · {{ n.lecture.startText }}–{{ n.lecture.endText }}</div>
+</section>
 {% endif %}
+
+<nav class="tt-days" aria-label="Days">
+  {% for d in view.days %}
+  <a href="?day={{ d.name | lower }}" class="{% if d.today %}today{% endif %}"{% if d.selected %} aria-current="page"{% endif %}>{{ d.label }}</a>
+  {% endfor %}
+</nav>
+
+<h1 style="margin-bottom:.75rem">{{ view.dayLabel }}</h1>
+
+<div id="tt-list" data-today="{{ view.showingToday }}">
+{% for l in view.lectures %}
+  <article class="tt-card {{ l.status }}" data-module="{{ l.moduleCode }}" data-start="{{ l.startMinute }}" data-end="{{ l.endMinute }}" style="--c: {{ l.colour }}">
+    <div class="tt-time">{{ l.startText }} <small>– {{ l.endText }}</small>{% if l.status == "current" %}<span class="tt-badge">NOW</span>{% endif %}</div>
+    <div class="tt-room">{{ l.room }}</div>
+    <div class="tt-meta">
+      <span class="tt-code">{{ l.moduleCode }}</span><span>{{ l.title }}</span>
+      <input type="color" class="tt-swatch" value="{{ l.colour }}" data-module="{{ l.moduleCode }}" aria-label="Colour for {{ l.moduleCode }}">
+    </div>
+  </article>
+{% else %}
+  <p class="tt-empty">No lectures this day.</p>
+{% endfor %}
+</div>
+
+<script>
+(() => {
+  // Module colours: chosen by the student, saved in this browser only.
+  const KEY = "unileeds-colours";
+  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  const paint = (code, colour) => document.querySelectorAll(`[data-module="${CSS.escape(code)}"]`).forEach(el => {
+    if (el.matches("input")) el.value = colour; else el.style.setProperty("--c", colour);
+  });
+  Object.entries(saved).forEach(([code, colour]) => paint(code, colour));
+  document.querySelectorAll(".tt-swatch").forEach(input => input.addEventListener("input", () => {
+    saved[input.dataset.module] = input.value;
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    paint(input.dataset.module, input.value);
+  }));
+
+  // Keep the countdown and past/now states right while the page stays open.
+  const fmt = m => m < 60 ? `${m} min` : (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+  const list = document.getElementById("tt-list");
+  const next = document.getElementById("tt-next");
+  const tick = () => {
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+    if (list.dataset.today === "true") {
+      for (const card of list.querySelectorAll(".tt-card")) {
+        const s = +card.dataset.start, e = +card.dataset.end;
+        const status = e <= now ? "past" : s <= now ? "current" : "upcoming";
+        if (!card.classList.contains(status)) return location.reload();
+      }
+    }
+    if (next && next.dataset.sameDay === "true") {
+      const left = +next.dataset.target - now;
+      if (left <= 0) return location.reload();
+      document.getElementById("tt-next-when").textContent =
+        next.dataset.live === "true" ? `Now · ends in ${fmt(left)}` : `in ${fmt(left)}`;
+    }
+  };
+  setInterval(tick, 30000);
+})();
+</script>
 {% endblock %}

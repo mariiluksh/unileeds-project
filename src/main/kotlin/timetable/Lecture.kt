@@ -10,5 +10,6 @@ data class Lecture(
     val title: String,
     val day: DayOfWeek,
     val start: LocalTime,
+    val end: LocalTime,
     val room: String
 )

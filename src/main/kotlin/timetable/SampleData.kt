@@ -10,6 +10,7 @@ fun sampleStudent(): Student {
             "Software Engineering",
             DayOfWeek.MONDAY,
             LocalTime(9, 0),
+            LocalTime(11, 0),
             "Bragg Teaching Lab (2.05)"
         ),
         Lecture(
@@ -17,6 +18,7 @@ fun sampleStudent(): Student {
             "Theoretical Foundations",
             DayOfWeek.TUESDAY,
             LocalTime(12, 0),
+            LocalTime(13, 0),
             "Chemistry LT A (2.15)"
         ),
         Lecture(
@@ -24,6 +26,7 @@ fun sampleStudent(): Student {
             "Operating Systems",
             DayOfWeek.WEDNESDAY,
             LocalTime(10, 0),
+            LocalTime(11, 0),
             "Mechanical Engineering LT A (1.33)"
         ),
         Lecture(
@@ -31,6 +34,7 @@ fun sampleStudent(): Student {
             "Interview Skills",
             DayOfWeek.THURSDAY,
             LocalTime(14, 0),
+            LocalTime(15, 0),
             "William Bragg SR (GR.18)"
         )
     )

@@ -1,6 +1,7 @@
 package timetable
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -24,6 +25,8 @@ class TimetableTest {
         assertEquals("Software Engineering", lectures[0].title)
         assertEquals(DayOfWeek.MONDAY, lectures[0].day)
         assertEquals("Bragg Teaching Lab (2.05)", lectures[0].room)
+        assertEquals(LocalTime(9, 0), lectures[0].start)
+        assertEquals(LocalTime(11, 0), lectures[0].end)
     }
 
     @Test

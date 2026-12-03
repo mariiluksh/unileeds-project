@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.fuchsia.min.css">
   <title>{% block title %}Unileeds{% endblock %}</title>
+  {% block head %}{% endblock %}
 </head>
 <body>
 <main class="container">
