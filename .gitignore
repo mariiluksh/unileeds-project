@@ -29,3 +29,6 @@ replay_pid*
 # build result files
 .gradle/
 build/
+
+sav
+savsetup
