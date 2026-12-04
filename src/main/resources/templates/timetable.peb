@@ -1,20 +1,298 @@
 {% extends "base.peb" %}
+
+{% block head %}
+<style>
+  /* Mobile app shell: soft off-white, phone-width column even on a laptop. */
+  :root { --pico-background-color: #faf8f5; }
+  html, body { background: #faf8f5; }
+  main.container {
+    max-width: 480px;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  /* Lecture boxes load flat white; a slow gradient in the module's colour fades in after 5s. */
+  .tt-card { position: relative; isolation: isolate; overflow: hidden; }
+  .tt-card::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none;
+    background: linear-gradient(120deg,
+      color-mix(in srgb, var(--c) 22%, #fff), #fff 45%,
+      color-mix(in srgb, var(--c) 12%, #fff) 70%, color-mix(in srgb, var(--c) 22%, #fff));
+    background-size: 300% 300%;
+    animation: tt-fade 2.5s ease 5s forwards, tt-drift 18s ease-in-out 5s infinite;
+  }
+  /* Next up card and the lecture on right now: the original fuchsia → indigo → cyan gradient. */
+  .tt-card.tt-next::before, .tt-card.current::before {
+    background: linear-gradient(120deg, #c026d3, #4f46e5, #0891b2, #c026d3);
+    background-size: 300% 300%;
+    animation: tt-fade-brand 2.5s ease 5s forwards, tt-drift 24s ease-in-out 5s infinite;
+  }
+  @keyframes tt-fade-brand { to { opacity: .22; } }
+  @keyframes tt-fade { to { opacity: 1; } }
+  @keyframes tt-drift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  @media (prefers-reduced-motion: reduce) {
+    .tt-card::before, .tt-card.tt-next::before, .tt-card.current::before { animation: none; opacity: 0; }
+  }
+
+  .tt-days { display: flex; gap: .4rem; margin-bottom: 1.25rem; overflow-x: auto; }
+  .tt-days a {
+    flex: 1; text-align: center; padding: .45rem .6rem; border-radius: .6rem; text-decoration: none;
+    border: 1px solid var(--pico-muted-border-color); color: var(--pico-color); font-weight: 600;
+  }
+  .tt-days a[aria-current="page"] { background: var(--pico-primary-background); color: var(--pico-primary-inverse); border-color: transparent; }
+  .tt-days a.today::after { content: "•"; margin-left: .2rem; }
+
+  .tt-card {
+    --c: #888;
+    border-left: .45rem solid var(--c); border-radius: .75rem; padding: .9rem 1rem; margin-bottom: .75rem;
+    background: #fff; box-shadow: 0 1px 2px rgba(30, 25, 20, .06), 0 4px 14px rgba(30, 25, 20, .06);
+  }
+  .tt-time { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .tt-time small { font-size: 1rem; font-weight: 500; color: var(--pico-muted-color); }
+  .tt-room { font-size: 1.25rem; font-weight: 700; margin: .15rem 0 .35rem; }
+  .tt-meta { display: flex; align-items: center; gap: .5rem; color: var(--pico-muted-color); font-size: .95rem; }
+  .tt-code { font-weight: 700; color: var(--pico-color); white-space: nowrap; }
+  .tt-meta input[type="color"].tt-swatch {
+    margin: 0 0 0 auto !important; width: 1.6rem !important; height: 1.6rem !important; min-width: 0;
+    padding: 0 !important; border: 0 !important; border-radius: 50%; background: none; cursor: pointer; flex: none;
+  }
+  .tt-swatch::-webkit-color-swatch-wrapper { padding: 0; }
+  .tt-swatch::-webkit-color-swatch { border: 2px solid var(--pico-muted-border-color); border-radius: 50%; }
+  .tt-swatch::-moz-color-swatch { border: 2px solid var(--pico-muted-border-color); border-radius: 50%; }
+
+  .tt-card.past { opacity: .45; }
+  .tt-card.current { outline: 2px solid var(--c); }
+  .tt-badge {
+    display: inline-block; font-size: .75rem; font-weight: 800; letter-spacing: .05em; margin-left: .4rem;
+    padding: .1rem .45rem; border-radius: .4rem; background: var(--c); color: #fff; vertical-align: middle;
+  }
+
+  .tt-next { border-left-width: .7rem; padding: 1.1rem 1.2rem; margin-bottom: 1.5rem; }
+  .tt-next .tt-label { text-transform: uppercase; font-size: .75rem; font-weight: 800; letter-spacing: .08em; color: var(--pico-muted-color); }
+  .tt-next .tt-when { font-size: 1.9rem; font-weight: 800; line-height: 1.15; }
+  .tt-empty { color: var(--pico-muted-color); text-align: center; padding: 1.5rem 0; }
+
+  /* Top bar */
+  .tt-bar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+  .tt-bar h2 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: .01em; }
+  .tt-menu-btn {
+    width: 2.6rem; height: 2.6rem; margin: 0; padding: 0; display: grid; place-items: center; flex: none;
+    border-radius: .7rem; border: 1px solid #e6e1db; background: #fff; color: #2b2622;
+  }
+  .tt-menu-btn:hover, .tt-menu-btn:focus { background: #fff; color: #2b2622; border-color: #d9d3cc; }
+  .tt-menu-btn svg { width: 1.3rem; height: 1.3rem; }
+
+  /* Left menu: flies out from the left edge on open and flies back out on close. */
+  .tt-page { opacity: 1; transition: opacity .28s ease; }
+  body.menu-open .tt-page { opacity: .3; }
+  .tt-scrim { position: fixed; inset: 0; z-index: 20; display: none; }
+  body.menu-open .tt-scrim { display: block; }
+  .tt-menu {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; width: min(82vw, 300px);
+    background: #fff; box-shadow: 4px 0 24px rgba(30, 25, 20, .12);
+    padding: max(1.25rem, env(safe-area-inset-top)) 1rem 1.25rem; overflow-y: auto;
+    transform: translateX(-105%); transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+  }
+  .tt-menu.open { transform: translateX(0); }
+  .tt-menu[hidden] { display: none; }
+  /* Pico lays every <nav> out as a horizontal bar; the menu is a vertical list. */
+  .tt-menu:not([hidden]) { display: block; }
+  .tt-menu ul { display: block; margin: 0 !important; }
+  .tt-menu li { display: block; padding: 0 !important; margin: 0 0 .15rem !important; }
+  .tt-menu a { margin: 0 !important; width: 100%; }
+  @media (prefers-reduced-motion: reduce) {
+    .tt-page, .tt-menu { transition: none; }
+  }
+  .tt-menu-head { padding-bottom: 1rem; margin-bottom: .75rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+  .tt-menu-head strong { display: block; font-size: 1.05rem; }
+  .tt-menu-head small { color: var(--pico-muted-color); }
+  .tt-menu ul { list-style: none; padding: 0; margin: 0; }
+  .tt-menu li { list-style: none; padding: 0; margin: 0; }
+  .tt-menu a {
+    display: flex; align-items: center; justify-content: space-between; padding: .7rem .75rem; border-radius: .6rem;
+    text-decoration: none; color: var(--pico-color); font-weight: 600;
+  }
+  .tt-menu a[aria-current="page"] { background: #f3eef0; color: var(--pico-primary); }
+  .tt-menu a.soon { color: var(--pico-muted-color); }
+  .tt-soon {
+    font-size: .65rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+    padding: .15rem .4rem; border-radius: .35rem; background: #f1efec; color: var(--pico-muted-color);
+  }
+
+  /* "To be added" info boxes */
+  .tt-more { margin-top: 2rem; }
+  .tt-more h3 { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--pico-muted-color); margin-bottom: .75rem; }
+  .tt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .tt-tbd {
+    border: 1.5px dashed #d9d3cc; border-radius: .75rem; padding: .85rem; background: rgba(255, 255, 255, .6); min-height: 6.5rem;
+  }
+  .tt-tbd.wide { grid-column: 1 / -1; min-height: 5rem; }
+  .tt-tbd strong { display: block; font-size: .95rem; margin-bottom: .2rem; }
+  .tt-tbd p { font-size: .82rem; color: var(--pico-muted-color); margin: 0 0 .45rem; line-height: 1.35; }
+
+  /* G2 (curvature-continuous, squircle) corners where supported; plain rounded corners elsewhere.
+     Squircles read tighter than circular corners at the same radius, so the radii go up a bit. */
+  @supports (corner-shape: squircle) {
+    .tt-card, .tt-tbd, .tt-days a, .tt-menu-btn, .tt-menu a, .tt-soon, .tt-badge { corner-shape: squircle; }
+    .tt-card, .tt-tbd { border-radius: 1.35rem; }
+    .tt-days a, .tt-menu a { border-radius: 1rem; }
+    .tt-menu-btn { border-radius: 1.05rem; }
+    .tt-soon, .tt-badge { border-radius: .6rem; }
+  }
+</style>
+{% endblock %}
+
 {% block main %}
-<h1>Timetable</h1>
-{% if lectures.size > 0 %}
-{% for item in lectures %}
-    <ul>
-        <li>
-            name: {{ item.title }}
-            <ul>
-                <li>{{ item.moduleCode }}</li>
-                <li>{{ item.day }} {{ item.start }}</li>
-                <li>{{ item.room }}</li>
-            </ul>
-        </li>
-    </ul>
-{% endfor %}
-{% else %}
-<p>No data available!</p>
+<div class="tt-page">
+<header class="tt-bar">
+  <button type="button" class="tt-menu-btn" id="tt-menu-open" aria-label="Open menu" aria-controls="tt-menu" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <h2>Unileeds</h2>
+</header>
+
+{% if view.nextUp is not null %}
+{% set n = view.nextUp %}
+<section class="tt-card tt-next" id="tt-next" data-module="{{ n.lecture.moduleCode }}" style="--c: {{ n.lecture.colour }}"
+         data-same-day="{{ n.sameDay }}" data-live="{{ n.live }}"
+         data-target="{% if n.live %}{{ n.lecture.endMinute }}{% else %}{{ n.lecture.startMinute }}{% endif %}">
+  <div class="tt-label">{% if n.live %}On now{% else %}Next up{% endif %}</div>
+  <div class="tt-when" id="tt-next-when">{{ n.whenText }}</div>
+  <div class="tt-room">{{ n.lecture.room }}</div>
+  <div class="tt-meta"><span class="tt-code">{{ n.lecture.moduleCode }}</span> {{ n.lecture.title }} · {{ n.lecture.startText }}–{{ n.lecture.endText }}</div>
+</section>
 {% endif %}
+
+<nav class="tt-days" aria-label="Days">
+  {% for d in view.days %}
+  <a href="?day={{ d.name | lower }}" class="{% if d.today %}today{% endif %}"{% if d.selected %} aria-current="page"{% endif %}>{{ d.label }}</a>
+  {% endfor %}
+</nav>
+
+<h1 style="margin-bottom:.75rem">{{ view.dayLabel }}</h1>
+
+<div id="tt-list" data-today="{{ view.showingToday }}">
+{% for l in view.lectures %}
+  <article class="tt-card {{ l.status }}" data-module="{{ l.moduleCode }}" data-start="{{ l.startMinute }}" data-end="{{ l.endMinute }}" style="--c: {{ l.colour }}">
+    <div class="tt-time">{{ l.startText }} <small>– {{ l.endText }}</small>{% if l.status == "current" %}<span class="tt-badge">NOW</span>{% endif %}</div>
+    <div class="tt-room">{{ l.room }}</div>
+    <div class="tt-meta">
+      <span class="tt-code">{{ l.moduleCode }}</span><span>{{ l.title }}</span>
+      <input type="color" class="tt-swatch" value="{{ l.colour }}" data-module="{{ l.moduleCode }}" aria-label="Colour for {{ l.moduleCode }}">
+    </div>
+  </article>
+{% else %}
+  <p class="tt-empty">No lectures this day.</p>
+{% endfor %}
+</div>
+
+<section class="tt-more" aria-label="Coming soon">
+  <h3>More for you</h3>
+  <div class="tt-grid">
+    <div class="tt-tbd wide">
+      <strong>Announcements</strong>
+      <p>Room changes, cancellations and messages from your module leaders.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Deadlines</strong>
+      <p>Upcoming coursework and exams.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Attendance</strong>
+      <p>Check in to lectures and see your record.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Campus map</strong>
+      <p>Directions to your next room.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+    <div class="tt-tbd">
+      <strong>Study spaces</strong>
+      <p>Free library and study seats right now.</p>
+      <span class="tt-soon">To be added</span>
+    </div>
+  </div>
+</section>
+</div>
+
+<div class="tt-scrim" id="tt-scrim" aria-hidden="true"></div>
+<nav class="tt-menu" id="tt-menu" aria-label="Main menu" hidden>
+  <div class="tt-menu-head">
+    <strong>{{ student.name }}</strong>
+    <small>{{ student.course }}</small>
+  </div>
+  <ul>
+    <li><a href="/timetable" aria-current="page">Timetable</a></li>
+    <li><a class="soon" aria-disabled="true">Lecture details <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Modules <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Deadlines <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Campus map <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Announcements <span class="tt-soon">Soon</span></a></li>
+    <li><a class="soon" aria-disabled="true">Settings <span class="tt-soon">Soon</span></a></li>
+  </ul>
+</nav>
+
+<script>
+(() => {
+  // Module colours: chosen by the student, saved in this browser only.
+  const KEY = "unileeds-colours";
+  const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+  const paint = (code, colour) => document.querySelectorAll(`[data-module="${CSS.escape(code)}"]`).forEach(el => {
+    if (el.matches("input")) el.value = colour; else el.style.setProperty("--c", colour);
+  });
+  Object.entries(saved).forEach(([code, colour]) => paint(code, colour));
+  document.querySelectorAll(".tt-swatch").forEach(input => input.addEventListener("input", () => {
+    saved[input.dataset.module] = input.value;
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    paint(input.dataset.module, input.value);
+  }));
+
+  // Keep the countdown and past/now states right while the page stays open.
+  const fmt = m => m < 60 ? `${m} min` : (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
+  const list = document.getElementById("tt-list");
+  const next = document.getElementById("tt-next");
+  const tick = () => {
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+    if (list.dataset.today === "true") {
+      for (const card of list.querySelectorAll(".tt-card")) {
+        const s = +card.dataset.start, e = +card.dataset.end;
+        const status = e <= now ? "past" : s <= now ? "current" : "upcoming";
+        if (!card.classList.contains(status)) return location.reload();
+      }
+    }
+    if (next && next.dataset.sameDay === "true") {
+      const left = +next.dataset.target - now;
+      if (left <= 0) return location.reload();
+      document.getElementById("tt-next-when").textContent =
+        next.dataset.live === "true" ? `Now · ends in ${fmt(left)}` : `in ${fmt(left)}`;
+    }
+  };
+  setInterval(tick, 30000);
+
+  // Left menu: flies in from the left on open, flies back out on close.
+  const menu = document.getElementById("tt-menu");
+  const openBtn = document.getElementById("tt-menu-open");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const openMenu = () => {
+    menu.hidden = false;
+    menu.getBoundingClientRect(); // start from the off-screen position so the slide plays
+    menu.classList.add("open");
+    document.body.classList.add("menu-open");
+    openBtn.setAttribute("aria-expanded", "true");
+  };
+  const closeMenu = () => {
+    if (menu.hidden || !menu.classList.contains("open")) return;
+    menu.classList.remove("open");
+    document.body.classList.remove("menu-open");
+    openBtn.setAttribute("aria-expanded", "false");
+    const done = () => { if (!menu.classList.contains("open")) menu.hidden = true; openBtn.focus(); };
+    if (reduceMotion) done(); else menu.addEventListener("transitionend", done, { once: true });
+  };
+  openBtn.addEventListener("click", openMenu);
+  document.getElementById("tt-scrim").addEventListener("click", closeMenu);
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+})();
+</script>
 {% endblock %}
