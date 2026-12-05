@@ -8,4 +8,7 @@ data class Timetable(
     private val lectures: List<Lecture>
 ) {
     fun getLectures(): List<Lecture> = lectures
+
+    fun getLectureByModuleCode(moduleCode: String): Lecture? =
+        lectures.find { it.moduleCode.equals(moduleCode, ignoreCase = true) }
 }

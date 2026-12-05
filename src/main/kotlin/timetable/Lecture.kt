@@ -10,5 +10,9 @@ data class Lecture(
     val title: String,
     val day: DayOfWeek,
     val start: LocalTime,
-    val room: String
+    val room: String,
+    val end: LocalTime? = null,
+    val lecturer: String = "", 
+    val sessionType: String = "Lecture",
+    val description: String = ""
 )

@@ -1,0 +1,9 @@
+{% extens "base.peb" %}
+
+{% block title %}{{ lecture.title }} - Unileeds{% endblock %}
+
+{% block main %}
+<p><a> href="/timetable">%larr; Back to timetable</a></p>
+
+<article>
+    <header>

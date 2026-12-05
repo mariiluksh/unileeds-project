@@ -8,6 +8,7 @@ import io.pebbletemplates.pebble.loader.ClasspathLoader
 import timetable.Lecture
 import timetable.Student
 import timetable.sampleStudent
+import io.ktor.http.HttpStatusCode
 
 fun Application.configureRouting() {
     routing {
@@ -24,6 +25,25 @@ fun Application.configureRouting() {
         get("/timetable") {
             val student:Student = sampleStudent()
             call.respondTemplate("timetable.peb", mapOf("lectures" to student.timetable.getLectures()))
+        }
+        get("/lecture/{moduleCode}") {
+            val moduleCode = call.parameters["moduleCode"]
+            val student = sampleStudent()
+            val lecture = moduleCode?.let {
+                student.timetable.getLectureByModuleCode(it) 
+            }
+
+            if (lecture == null) {
+                call.respond(HttpStatusCode.NotFound, "Lecture not found")
+            } else {
+                call.respondTemplate(
+                    "lecture.peb",
+                    mapOf(
+                        "lecture" to lecture,
+                        "week" to student.timetable.week
+                    )
+                )
+            }
         }
     }
 }
