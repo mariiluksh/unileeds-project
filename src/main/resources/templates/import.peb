@@ -1,0 +1,5 @@
+<form method="post" action="/import">
+    <label for="url">Calendar subscription URL (.ics for webcal://)</label>
+    <input type="url" id="url" name="url" placeholder="webcal://..." required>
+    <button type="submit">Import timetable</button>
+</form>
