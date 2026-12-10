@@ -234,6 +234,7 @@
     {% if view.nextUp is not null %}
     <li><a href="/lecture/{{ view.nextUp.lecture.moduleCode }}">Lecture details</a></li>
     {% endif %}
+    <li><a href="/import">Import calendar</a></li>
     <li><a class="soon" aria-disabled="true">Modules <span class="tt-soon">Soon</span></a></li>
     <li><a class="soon" aria-disabled="true">Deadlines <span class="tt-soon">Soon</span></a></li>
     <li><a class="soon" aria-disabled="true">Campus map <span class="tt-soon">Soon</span></a></li>

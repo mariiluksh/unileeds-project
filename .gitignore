@@ -32,3 +32,5 @@ build/
 
 sav
 savsetup
+data/
+.DS_Store
