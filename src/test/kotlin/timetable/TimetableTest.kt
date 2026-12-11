@@ -4,6 +4,9 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TimetableTest {
     @Test
@@ -44,5 +47,40 @@ class TimetableTest {
 
         assertEquals(4, perModule.size)
         perModule.forEach { (code, count) -> assert(count >= 2) { "$code only has $count session" } }
+    }
+
+    @Test
+    fun `Finds lecture by module code including spaces and case-insensitively`() {
+        val timetable = sampleStudent().timetable
+
+        val comp2850 = timetable.getLectureByModuleCode("comp2850")
+        assertNotNull(comp2850)
+        assertEquals("Software Engineering", comp2850.title)
+        assertEquals("Dr. Sarah Mitchell", comp2850.lecturer)
+        assertEquals("Lab", comp2850.sessionType)
+        assertTrue(comp2850.description.isNotBlank())
+
+        val skills = timetable.getLectureByModuleCode("COMP Skills")
+        assertNotNull(skills)
+        assertEquals("Interview Skills", skills.title)
+        assertEquals("Alex Turner", skills.lecturer)
+    }
+
+    @Test
+    fun `Returns null when module code does not exist or timetable is empty`() {
+        val timetable = sampleStudent().timetable
+        assertNull(timetable.getLectureByModuleCode("NONEXISTENT"))
+
+        val empty = Timetable(1, emptyList())
+        assertNull(empty.getLectureByModuleCode("COMP2850"))
+    }
+
+    @Test
+    fun `Returns all sessions for a given module code`() {
+        val timetable = sampleStudent().timetable
+
+        assertEquals(3, timetable.getLecturesByModuleCode("COMP2850").size)
+        assertEquals(2, timetable.getLecturesByModuleCode("comp2870").size)
+        assertTrue(timetable.getLecturesByModuleCode("UNKNOWN").isEmpty())
     }
 }

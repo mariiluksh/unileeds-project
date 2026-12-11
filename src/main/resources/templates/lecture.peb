@@ -1,0 +1,133 @@
+{% extends "base.peb" %}
+
+{% block title %}{{ lecture.title }} - Unileeds{% endblock %}
+
+{% block head %}
+<style>
+  :root { --pico-background-color: #faf8f5; }
+  html, body { background: #faf8f5; }
+  main.container {
+    max-width: 480px;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .ld-bar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.1rem; }
+  .ld-bar h2 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: .01em; }
+  .ld-back {
+    width: 2.6rem; height: 2.6rem; display: grid; place-items: center; flex: none; text-decoration: none;
+    border-radius: .7rem; border: 1px solid #e6e1db; background: #fff; color: #2b2622; font-size: 1.15rem;
+  }
+  .ld-back:hover, .ld-back:focus { background: #fff; color: #2b2622; border-color: #d9d3cc; }
+
+  .ld-card {
+    --c: #e5487a;
+    border-left: .55rem solid var(--c); border-radius: .75rem; padding: 1.15rem 1.2rem; margin-bottom: 1rem;
+    background: #fff; box-shadow: 0 1px 2px rgba(30, 25, 20, .06), 0 4px 14px rgba(30, 25, 20, .06);
+  }
+  .ld-eyebrow {
+    display: flex; align-items: center; gap: .45rem; flex-wrap: wrap;
+    font-size: .78rem; font-weight: 700; color: var(--pico-muted-color); margin-bottom: .35rem;
+  }
+  .ld-pill {
+    display: inline-block; font-size: .72rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    padding: .15rem .5rem; border-radius: .4rem; background: var(--c); color: #fff;
+  }
+  .ld-title { margin: 0 0 .9rem; font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+
+  .ld-details { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem; }
+  .ld-details li {
+    list-style: none; padding: .55rem .7rem; border-radius: .55rem; background: #faf8f5;
+    display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; margin: 0;
+  }
+  .ld-details strong { font-size: .82rem; text-transform: uppercase; letter-spacing: .05em; color: var(--pico-muted-color); flex: none; }
+  .ld-details span { font-weight: 600; text-align: right; }
+
+  .ld-desc { margin: 1rem 0 0; padding-top: .85rem; border-top: 1px solid #ece7e1; font-size: .95rem; line-height: 1.5; color: #3a342f; }
+
+  .ld-section-title {
+    font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--pico-muted-color); margin: 1.25rem 0 .65rem;
+  }
+  .ld-sessions { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+  .ld-sessions li { list-style: none; margin: 0; padding: 0; }
+  .ld-session {
+    display: block; text-decoration: none; color: inherit;
+    background: #fff; border-radius: .7rem; padding: .75rem .9rem;
+    border: 1px solid #ece7e1; box-shadow: 0 1px 2px rgba(30, 25, 20, .04);
+  }
+  .ld-session.active { border-color: var(--c); border-left-width: .35rem; }
+  .ld-session-top { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; }
+  .ld-session-sub { font-size: .88rem; color: var(--pico-muted-color); margin-top: .15rem; }
+
+  @supports (corner-shape: squircle) {
+    .ld-card, .ld-session, .ld-back, .ld-pill { corner-shape: squircle; }
+    .ld-card { border-radius: 1.35rem; }
+    .ld-session, .ld-back { border-radius: 1rem; }
+    .ld-pill { border-radius: .6rem; }
+  }
+</style>
+{% endblock %}
+
+{% block main %}
+<header class="ld-bar">
+  <a href="/timetable" class="ld-back" aria-label="Back to timetable">&larr;</a>
+  <h2>Lecture details</h2>
+</header>
+
+<article class="ld-card" id="ld-card" data-module="{{ lecture.moduleCode }}">
+  <div class="ld-eyebrow">
+    <span class="ld-pill">{{ lecture.sessionType }}</span>
+    <span>{{ lecture.moduleCode }}</span>
+    <span>&middot;</span>
+    <span>Week {{ week }}</span>
+  </div>
+
+  <h1 class="ld-title">{{ lecture.title }}</h1>
+
+  <ul class="ld-details">
+    <li><strong>Day</strong><span>{{ lecture.day }}</span></li>
+    <li><strong>Time</strong><span>{{ lecture.start }} &ndash; {{ lecture.end }}</span></li>
+    <li><strong>Room</strong><span>{{ lecture.room }}</span></li>
+    {% if lecture.lecturer is not empty %}
+    <li><strong>Lecturer</strong><span>{{ lecture.lecturer }}</span></li>
+    {% endif %}
+  </ul>
+
+  {% if lecture.description is not empty %}
+  <p class="ld-desc">{{ lecture.description }}</p>
+  {% endif %}
+</article>
+
+{% if sessions.size > 1 %}
+<section aria-label="Weekly sessions">
+  <h3 class="ld-section-title">All {{ lecture.moduleCode }} sessions this week</h3>
+  <ul class="ld-sessions">
+    {% for s in sessions %}
+    <li>
+      <a class="ld-session{% if s.day == lecture.day and s.start == lecture.start %} active{% endif %}"
+         href="/lecture/{{ s.moduleCode }}?day={{ s.day | lower }}&start={{ s.start }}">
+        <div class="ld-session-top">
+          <span>{{ s.day }} &middot; {{ s.start }}&ndash;{{ s.end }}</span>
+          <small>{{ s.sessionType }}</small>
+        </div>
+        <div class="ld-session-sub">{{ s.room }}</div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<script>
+(() => {
+  const card = document.getElementById("ld-card");
+  if (!card) return;
+  const saved = JSON.parse(localStorage.getItem("unileeds-colours") || "{}");
+  const colour = saved[card.dataset.module];
+  if (colour) {
+    card.style.setProperty("--c", colour);
+    document.querySelectorAll(".ld-session.active").forEach(el => el.style.setProperty("--c", colour));
+  }
+})();
+</script>
+{% endblock %}

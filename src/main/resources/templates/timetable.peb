@@ -46,6 +46,8 @@
     border-left: .45rem solid var(--c); border-radius: .75rem; padding: .9rem 1rem; margin-bottom: .75rem;
     background: #fff; box-shadow: 0 1px 2px rgba(30, 25, 20, .06), 0 4px 14px rgba(30, 25, 20, .06);
   }
+  .tt-card-link { display: block; text-decoration: none; color: inherit; }
+  .tt-card-link:hover, .tt-card-link:focus { text-decoration: none; color: inherit; }
   .tt-time { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
   .tt-time small { font-size: 1rem; font-weight: 500; color: var(--pico-muted-color); }
   .tt-room { font-size: 1.25rem; font-weight: 700; margin: .15rem 0 .35rem; }
@@ -155,10 +157,12 @@
 <section class="tt-card tt-next" id="tt-next" data-module="{{ n.lecture.moduleCode }}" style="--c: {{ n.lecture.colour }}"
          data-same-day="{{ n.sameDay }}" data-live="{{ n.live }}"
          data-target="{% if n.live %}{{ n.lecture.endMinute }}{% else %}{{ n.lecture.startMinute }}{% endif %}">
-  <div class="tt-label">{% if n.live %}On now{% else %}Next up{% endif %}</div>
-  <div class="tt-when" id="tt-next-when">{{ n.whenText }}</div>
-  <div class="tt-room">{{ n.lecture.room }}</div>
-  <div class="tt-meta"><span class="tt-code">{{ n.lecture.moduleCode }}</span> {{ n.lecture.title }} · {{ n.lecture.startText }}–{{ n.lecture.endText }}</div>
+  <a class="tt-card-link" href="/lecture/{{ n.lecture.moduleCode }}">
+    <div class="tt-label">{% if n.live %}On now{% else %}Next up{% endif %}</div>
+    <div class="tt-when" id="tt-next-when">{{ n.whenText }}</div>
+    <div class="tt-room">{{ n.lecture.room }}</div>
+    <div class="tt-meta"><span class="tt-code">{{ n.lecture.moduleCode }}</span> {{ n.lecture.title }} · {{ n.lecture.startText }}–{{ n.lecture.endText }}</div>
+  </a>
 </section>
 {% endif %}
 
@@ -173,10 +177,12 @@
 <div id="tt-list" data-today="{{ view.showingToday }}">
 {% for l in view.lectures %}
   <article class="tt-card {{ l.status }}" data-module="{{ l.moduleCode }}" data-start="{{ l.startMinute }}" data-end="{{ l.endMinute }}" style="--c: {{ l.colour }}">
-    <div class="tt-time">{{ l.startText }} <small>– {{ l.endText }}</small>{% if l.status == "current" %}<span class="tt-badge">NOW</span>{% endif %}</div>
-    <div class="tt-room">{{ l.room }}</div>
+    <a class="tt-card-link" href="/lecture/{{ l.moduleCode }}?start={{ l.startText }}">
+      <div class="tt-time">{{ l.startText }} <small>– {{ l.endText }}</small>{% if l.status == "current" %}<span class="tt-badge">NOW</span>{% endif %}</div>
+      <div class="tt-room">{{ l.room }}</div>
+    </a>
     <div class="tt-meta">
-      <span class="tt-code">{{ l.moduleCode }}</span><span>{{ l.title }}</span>
+      <a class="tt-card-link" href="/lecture/{{ l.moduleCode }}?start={{ l.startText }}"><span class="tt-code">{{ l.moduleCode }}</span> <span>{{ l.title }}</span></a>
       <input type="color" class="tt-swatch" value="{{ l.colour }}" data-module="{{ l.moduleCode }}" aria-label="Colour for {{ l.moduleCode }}">
     </div>
   </article>
@@ -225,7 +231,10 @@
   </div>
   <ul>
     <li><a href="/timetable" aria-current="page">Timetable</a></li>
-    <li><a class="soon" aria-disabled="true">Lecture details <span class="tt-soon">Soon</span></a></li>
+    {% if view.nextUp is not null %}
+    <li><a href="/lecture/{{ view.nextUp.lecture.moduleCode }}">Lecture details</a></li>
+    {% endif %}
+    <li><a href="/import">Import calendar</a></li>
     <li><a class="soon" aria-disabled="true">Modules <span class="tt-soon">Soon</span></a></li>
     <li><a class="soon" aria-disabled="true">Deadlines <span class="tt-soon">Soon</span></a></li>
     <li><a class="soon" aria-disabled="true">Campus map <span class="tt-soon">Soon</span></a></li>

@@ -1,0 +1,77 @@
+{% extends "base.peb" %}
+
+{% block title %}Import Calendar - Unileeds{% endblock %}
+
+{% block head %}
+<style>
+  :root { --pico-background-color: #faf8f5; }
+  html, body { background: #faf8f5; }
+  main.container {
+    max-width: 480px;
+    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  .im-bar { display: flex; align-items: center; gap: .75rem; margin-bottom: 1.1rem; }
+  .im-bar h2 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: .01em; }
+  .im-back {
+    width: 2.6rem; height: 2.6rem; display: grid; place-items: center; flex: none; text-decoration: none;
+    border-radius: .7rem; border: 1px solid #e6e1db; background: #fff; color: #2b2622; font-size: 1.15rem;
+  }
+  .im-back:hover, .im-back:focus { background: #fff; color: #2b2622; border-color: #d9d3cc; }
+
+  .im-card {
+    background: #fff; border-radius: .75rem; padding: 1.15rem 1.2rem; margin-bottom: 1rem;
+    box-shadow: 0 1px 2px rgba(30, 25, 20, .06), 0 4px 14px rgba(30, 25, 20, .06);
+  }
+  .im-card h1 { font-size: 1.35rem; font-weight: 800; margin: 0 0 .35rem; }
+  .im-hint { font-size: .9rem; color: var(--pico-muted-color); margin: 0 0 1rem; line-height: 1.45; }
+  .im-error {
+    background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+    border-radius: .6rem; padding: .7rem .85rem; margin-bottom: 1rem; font-size: .9rem;
+  }
+  .im-status {
+    background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
+    border-radius: .6rem; padding: .7rem .85rem; margin-bottom: 1rem; font-size: .9rem;
+  }
+
+  @supports (corner-shape: squircle) {
+    .im-card, .im-back { corner-shape: squircle; }
+    .im-card { border-radius: 1.35rem; }
+    .im-back { border-radius: 1rem; }
+  }
+</style>
+{% endblock %}
+
+{% block main %}
+<header class="im-bar">
+  <a href="/timetable" class="im-back" aria-label="Back to timetable">&larr;</a>
+  <h2>Import calendar</h2>
+</header>
+
+<article class="im-card">
+  <h1>Connect MyTimetable</h1>
+  <p class="im-hint">
+    Paste your University of Leeds iCalendar subscription link (<code>https://mytimetable.leeds.ac.uk/ical?...</code> or <code>webcal://...</code>) to load your personal lectures.
+  </p>
+
+  {% if error is not empty %}
+  <div class="im-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  {% if hasImported %}
+  <div class="im-status">A personal calendar is currently loaded.</div>
+  {% endif %}
+
+  <form method="post" action="/import">
+    <label for="url">Calendar subscription URL</label>
+    <input type="text" id="url" name="url" placeholder="https://mytimetable.leeds.ac.uk/ical?..." value="{{ url }}" required>
+    <button type="submit">Import timetable</button>
+  </form>
+
+  {% if hasImported %}
+  <form method="post" action="/import/clear" style="margin-top:.5rem">
+    <button type="submit" class="secondary outline">Reset to sample timetable</button>
+  </form>
+  {% endif %}
+</article>
+{% endblock %}
